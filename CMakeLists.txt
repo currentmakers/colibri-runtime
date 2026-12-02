@@ -23,6 +23,7 @@ target_sources(app PRIVATE
         src/lua/load-lua.c
         src/lua/lua.c
         src/management/eeprom.c
+        src/management/fs-ops.c
         src/management/io-test.c
         src/modbus/modbus.c
         src/slots/code-arena.c

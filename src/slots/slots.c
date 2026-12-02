@@ -259,6 +259,32 @@ static const char* or_unknown(const char* value)
     return value != NULL ? value : "<unknown>";
 }
 
+static bool slot_is_powered(uint8_t slot)
+{
+    return powered & 1 << slot;
+}
+
+static bool slot_is_reset_asserted(uint8_t slot)
+{
+    return (reset_asserted & (1 << slot)) != 0;
+}
+
+
+static void slot_select(uint8_t slot)
+{
+    // Setting the I2C MUX and setting the SPI CS pins is NOT NEEDED thanks to the Zephyr device tree.
+    // it sets all of that when we access the I2C/SPI devices on the I/O modules.
+
+    // BUT SKIP if power is off or reset is active
+    if (slot_is_reset_asserted(slot) || !slot_is_powered(slot))
+    {
+        return;
+    }
+    // printk("slot_select(%d)\n", slot);
+    selected_slot = slot;
+}
+
+
 static void driver_init(slot_info_t* slot)
 {
     // Call the driver's initialize() life-cycle function.
@@ -623,29 +649,6 @@ int slot_set_reset_state(uint8_t slot, bool asserted)
         }
     }
     return result;
-}
-
-bool slot_is_powered(uint8_t slot)
-{
-    return powered & 1 << slot;
-}
-
-bool slot_is_reset_asserted(uint8_t slot)
-{
-    return (reset_asserted & (1 << slot)) != 0;
-}
-
-void slot_select(uint8_t slot)
-{
-    // Setting the I2C MUX and setting the SPI CS pins is NOT NEEDED thanks to the Zephyr device tree.
-    // it sets all of that when we access the I2C/SPI devices on the I/O modules.
-
-    // BUT SKIP if power is off or reset is active
-    if (slot_is_reset_asserted(slot) || !slot_is_powered(slot))
-    {
-        return;
-    }
-    selected_slot = slot;
 }
 
 int slot_selected()

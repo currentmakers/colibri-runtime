@@ -1,3 +1,5 @@
+#include <zephyr/kernel.h>
+
 #include "colibri/host-api.h"
 #include "colibri-sdk/colibri-events.h"
 #include "colibri/slots.h"
@@ -50,6 +52,16 @@ static int32_t host_slot_spi_read(uint8_t address, uint8_t* to_write, uint8_t* t
     return slot_spi_read(address, to_write, to_read, length);
 }
 
+static void host_log(const char* msg)
+{
+    printk("[slot %d] %s\n", slot_selected(), msg);
+}
+
+static void host_log_value(const char* msg, int32_t value)
+{
+    printk("[slot %d] %s%d\n", slot_selected(), msg, value);
+}
+
 const Host_API_t host_api = {
     .get = host_events_get,
     .publish = host_events_publish,
@@ -58,7 +70,9 @@ const Host_API_t host_api = {
     .i2c_write = host_slot_i2c_write,
     .i2c_read = host_slot_i2c_read,
     .spi_write = host_slot_spi_write,
-    .spi_read = host_slot_spi_read
+    .spi_read = host_slot_spi_read,
+    .log = host_log,
+    .log_value = host_log_value
 };
 
 

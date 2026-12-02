@@ -36,6 +36,7 @@ int lua_load_script(lua_State *lua_state, const char* script_path)
     {
         printk("Failed to load script: %s\n", lua_tostring(lua_state, -1));
         lua_close(lua_state);
+        lua_state = NULL;
         return -ESRCH;
     }
     return 0;

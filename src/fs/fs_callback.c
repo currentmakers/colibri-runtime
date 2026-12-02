@@ -35,15 +35,22 @@ static enum mgmt_cb_return fs_access_cb(uint32_t event,
                                         int32_t* rc, uint16_t* group,
                                         bool* abort_more, void* data, size_t data_size)
 {
-    if (event == MGMT_EVT_OP_FS_MGMT_FILE_ACCESS &&
+    if ((event == MGMT_EVT_OP_FS_MGMT_FILE_ACCESS || event == MGMT_EVT_OP_FS_MGMT_FILE_ACCESS_DONE) &&
         data_size == sizeof(struct fs_mgmt_file_access))
     {
         const struct fs_mgmt_file_access* fa = data;
 
-        if (fa->access == FS_MGMT_FILE_ACCESS_WRITE)
+        if (event == MGMT_EVT_OP_FS_MGMT_FILE_ACCESS && fa->access == FS_MGMT_FILE_ACCESS_WRITE)
         {
             mkdir_parents(fa->filename);
-
+        }
+        else if (event == MGMT_EVT_OP_FS_MGMT_FILE_ACCESS_DONE && fa->access == FS_MGMT_FILE_ACCESS_WRITE)
+        {
+            /* Fires once the upload has fully finished and mcumgr has closed the file
+             * (fs_mgmt_cleanup runs before this notification), unlike FILE_ACCESS which
+             * fires per chunk while the file is still open for writing. Publishing
+             * LUA_UPDATED from FILE_ACCESS instead raced the Lua restart's fs_open against
+             * mcumgr's still-open write handle, causing an ENOMEM (-12) open failure. */
             if (strncmp(fa->filename, "/mcu/lua_scripts/", 17) == 0 ||
                 strncmp(fa->filename, "/carrier/lua_scripts/", 21) == 0)
             {
@@ -52,13 +59,12 @@ static enum mgmt_cb_return fs_access_cb(uint32_t event,
             }
         }
     }
-
     return MGMT_CB_OK; /* allow the access */
 }
 
 static struct mgmt_callback fs_access_callback = {
     .callback = fs_access_cb,
-    .event_id = MGMT_EVT_OP_FS_MGMT_FILE_ACCESS,
+    .event_id = MGMT_EVT_OP_FS_MGMT_FILE_ACCESS | MGMT_EVT_OP_FS_MGMT_FILE_ACCESS_DONE,
 };
 
 /* Register once at boot, e.g. from main() or a SYS_INIT. */

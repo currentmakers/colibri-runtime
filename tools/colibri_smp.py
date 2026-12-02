@@ -18,6 +18,7 @@ import serial  # pyserial
 
 EEPROM_MANAGEMENT_GROUP_ID = 64   # src/management/eeprom.c
 IO_TEST_MANAGEMENT_GROUP_ID = 65  # src/management/io-test.c
+FS_OPS_MANAGEMENT_GROUP_ID = 66   # src/management/fs-ops.c
 
 MGMT_OP_READ = 0
 MGMT_OP_WRITE = 2

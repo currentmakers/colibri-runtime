@@ -15,11 +15,6 @@ do
         end
     end
 
-    function terminating()
-        publish(rgb, 0, 0)
-        unsubscribe(subscription1)
-    end
-
     publish(rgb, 0, 0x04)
     subscription1 = subscribe(tick,100)  -- Event every 100ms. Supported times, 1, 10, 100, 1000 ms
 end

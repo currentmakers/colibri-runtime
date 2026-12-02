@@ -27,6 +27,7 @@ static int eeprom_handler_read(struct smp_streamer* ctxt);
 static int eeprom_handler_write(struct smp_streamer* ctxt);
 extern void fs_upload_mkdir_initialize();
 extern void io_test_management_initialize(void);
+extern void fs_ops_management_initialize(void);
 
 /* command handlers */
 static const struct mgmt_handler eeprom_handlers[] = {
@@ -45,6 +46,7 @@ int management_initialize()
     mgmt_register_group(&eeprom_group);
     io_test_management_initialize();
     fs_upload_mkdir_initialize();
+    fs_ops_management_initialize();
     return 0;
 }
 

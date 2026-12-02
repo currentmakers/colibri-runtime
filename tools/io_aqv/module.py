@@ -64,10 +64,10 @@ EVENT_TYPE_OUTPUT = 0x07
 # The single point k is calibrated against.
 CALIBRATION_VOLT = 9.0
 # Points checked (and reported on) during validation.
-VALIDATION_VOLTS = (9.0, 2.0, 0.5)
+VALIDATION_VOLTS = (10.0, 9.0, 8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0, 0.0)
 SETTLE_SECONDS = 3
 
-# TODO: confirm the acceptable calibration tolerance with the hardware team.
+# TODO: confirm the acceptable calibration tolerance with the hardwarne team.
 TOLERANCE_VOLTS = 0.05
 
 # Starting guess for k (DAC counts/volt), close to where real hardware lands

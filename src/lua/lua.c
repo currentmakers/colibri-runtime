@@ -12,7 +12,7 @@
 #include "colibri/strings.h"
 #include "colibri/supervisor.h"
 
-static lua_State* lua_state;
+static lua_State* lua_state = NULL;
 
 static volatile bool initialized = false;
 
@@ -85,6 +85,29 @@ int lua_subscribe(lua_State* L)
     return 1;
 }
 
+int lua_print(lua_State* L)
+{
+    int n = lua_gettop(L);
+    lua_getglobal(L, "tostring");
+    for (int i = 1; i <= n; i++)
+    {
+        lua_pushvalue(L, -1); // tostring
+        lua_pushvalue(L, i); // value
+        lua_call(L, 1, 1);
+        size_t len;
+        const char* s = lua_tolstring(L, -1, &len);
+        if (s == NULL)
+            return luaL_error(L, "'tostring' must return a string to 'print'");
+        if (i > 1)
+            printk("\t");
+        printk("%s", s);
+        lua_pop(L, 1); // pop result
+    }
+    printk("\n");
+    lua_pop(L, 1); // pop tostring
+    return 0;
+}
+
 int lua_unsubscribe(lua_State* L)
 {
     int n = lua_gettop(L);
@@ -101,6 +124,7 @@ static const luaL_Reg system_api[] = {
     {"subscribe", lua_subscribe},
     {"unsubscribe", lua_unsubscribe},
     {"event_value", lua_event_get},
+    {"print", lua_print},
     {NULL, NULL}
 };
 
@@ -277,7 +301,7 @@ static void parse_lua_init(char* lua_filename, size_t length, void* user_data)
     char tmp[50];
     strncpy(tmp, lua_filename, length);
     tmp[length] = '\0';
-    printk("parse_lua_init: %d, %s\n", length, tmp);
+    // printk("parse_lua_init: %d, %s\n", length, tmp);
     if (lua_filename[0] == '/')
     {
         // Absolute path, don't parse LUA_PATH
@@ -310,7 +334,11 @@ static int lua_restart()
 
 static void lua_script_updated(event_t event, int64_t value, int32_t user_data)
 {
-    lua_close(lua_state);
+    if ( lua_state != NULL )
+    {
+        lua_close(lua_state);
+        lua_state = NULL;
+    }
     lua_restart();
 }
 

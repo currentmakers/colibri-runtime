@@ -90,7 +90,7 @@ def emit(result: dict) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="EEPROM read/write over SMP serial.")
-    ap.add_argument("--port", required=True, help="serial port, e.g. /dev/ttyACM0")
+    ap.add_argument("--port", default="/dev/ttyACM1", help="serial port, e.g. /dev/ttyACM0")
     ap.add_argument("--speed", type=int, default=115200, help="baud rate (default 115200)")
     ap.add_argument("--timeout", type=float, default=5.0, help="response timeout in seconds")
 

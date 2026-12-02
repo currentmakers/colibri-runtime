@@ -43,7 +43,6 @@ int slot_set_reset_state(uint8_t slot, bool asserted);
 void slot_count_initialize();
 int slot_count();
 
-void slot_select(uint8_t slot);
 int slot_selected();
 
 /* Defined in src/slots/i2c.c */

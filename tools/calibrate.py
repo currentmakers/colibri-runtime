@@ -42,7 +42,7 @@ def main() -> int:
     known, _ = pre.parse_known_args()
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--port", required=True, help="serial port to the Colibri board, e.g. /dev/ttyACM0")
+    ap.add_argument("--port", default="/dev/ttyACM1", help="serial port to the Colibri board, e.g. /dev/ttyACM0")
     ap.add_argument("--speed", type=int, default=115200, help="baud rate (default 115200)")
     ap.add_argument("--slot", type=int, required=True, help="I/O slot number under test")
     ap.add_argument("--module", required=True, help="module id, e.g. io_aqv")

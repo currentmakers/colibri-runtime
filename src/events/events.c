@@ -48,7 +48,7 @@ void events_publish(event_t event, int64_t value)
 
 void* events_subscribe(event_t event_type, event_callback callback, int32_t user_data)
 {
-    printk("Subscribe%s: slot:%d, type:0x%x, parameter:%d\n", event_type.io ? " IO" : "", event_type.slot, event_type.type, event_type.parameter );
+    printk("Subscribe%s: slot:%d, type:0x%x, parameter:%d\n", event_type.io ? " IO" : "", event_type.slot, event_type.type, event_type.parameter);
     for (int i = 0; i < EVENTS_MAX_SUBSCRIPTIONS; i++)
     {
         if (subscriptions[i].event_type.type == 0) // Free?
@@ -75,17 +75,26 @@ void events_unsubscribe(void* subscription)
 
 static void post(event_value_t* data)
 {
-    if ( data->event.type >= COLIBRI_EVENT_TYPE_END_OF_LIST)
+    if (data->event.type >= COLIBRI_EVENT_TYPE_END_OF_LIST)
         return;
     for (int i = 0; i < EVENTS_MAX_SUBSCRIPTIONS; i++)
     {
         event_subscription subscription = subscriptions[i];
-        if (subscription.event_type.value == data->event.value)
+        if (subscription.callback)      // If NULL, then entry is not used.
         {
-            if (subscription.callback)
-                subscription.callback(data->event, data->value, subscription.userdata);
-            // Setting this AFTER callback, allows us to pick "previous" from within the callback.
-            subscription.latest_value = data->value;
+            if (subscription.event_type.type == data->event.type)   // Check matching event_type
+            {
+                if (subscription.event_type.parameter == data->event.parameter) // check matching event parameter
+                {
+                    // then we need to check for wild-card subscriptions.
+                    if (subscription.event_type.io == 0 || subscription.event_type.slot == data->event.slot)
+                    {
+                        subscription.callback(data->event, data->value, subscription.userdata);
+                        // Setting this AFTER callback, allows us to pick "previous" from within the callback.
+                        subscription.latest_value = data->value;
+                    }
+                }
+            }
         }
     }
 }
