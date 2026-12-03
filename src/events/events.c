@@ -15,9 +15,11 @@ typedef struct
     int64_t value;
 } event_value_t;
 
-static event_subscription subscriptions[EVENTS_MAX_SUBSCRIPTIONS];
+/* In DTCM: the main SRAM is kept for the C library heap (Hakkas). */
+static event_subscription subscriptions[EVENTS_MAX_SUBSCRIPTIONS] __dtcm_bss_section;
 
-K_MSGQ_DEFINE(event_msgq, sizeof(event_value_t), EVENTS_QUEUE_SIZE, 4);
+/* Not event_msgq: Zephyr's net_mgmt has a global of that name. */
+K_MSGQ_DEFINE(colibri_event_msgq, sizeof(event_value_t), EVENTS_QUEUE_SIZE, 4);
 
 int64_t events_get(event_t event)
 {
@@ -38,7 +40,7 @@ void events_publish(event_t event, int64_t value)
     ev.event = event;
     ev.value = value;
     k_timeout_t wait = event.io ? K_MSEC(50) : K_NO_WAIT;
-    int result = k_msgq_put(&event_msgq, &ev, wait);
+    int result = k_msgq_put(&colibri_event_msgq, &ev, wait);
     if (result != 0)
     {
         printk("Event dropped: [%d:%d} %d (%d) -> %lld. Queue size exceeded.\n", event.slot, event.io, event.type,
@@ -130,7 +132,7 @@ static void event_thread_entry(void* p1, void* p2, void* p3)
 
     while (true)
     {
-        k_msgq_get(&event_msgq, &data, K_FOREVER);
+        k_msgq_get(&colibri_event_msgq, &data, K_FOREVER);
         post(&data);
     }
 }
@@ -139,7 +141,7 @@ static void event_thread_entry(void* p1, void* p2, void* p3)
 int events_publish_isr(event_t event, int64_t value)
 {
     event_value_t ev = {.event = event, .value = value};
-    return k_msgq_put(&event_msgq, &ev, K_NO_WAIT);
+    return k_msgq_put(&colibri_event_msgq, &ev, K_NO_WAIT);
 }
 
 static int create_event_thread(void)

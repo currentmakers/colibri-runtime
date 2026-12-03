@@ -3,7 +3,8 @@
 #include "lua.h"
 #include "lauxlib.h"
 
-static char script_cache[8192];
+/* In DTCM: the main SRAM is kept for the C library heap (Hakkas). */
+static char script_cache[8192] __dtcm_bss_section;
 
 int lua_load_script(lua_State *lua_state, const char* script_path)
 {

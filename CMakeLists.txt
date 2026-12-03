@@ -70,6 +70,9 @@ target_sources(app PRIVATE
 # Modbus RTU needs a zephyr,modbus-serial node (prj.conf, task T5.6).
 target_sources_ifdef(CONFIG_MODBUS app PRIVATE src/modbus/modbus.c)
 
+# The Hakkas engine host (the hakkas Zephyr module, CONFIG_HAKKAS).
+target_sources_ifdef(CONFIG_HAKKAS app PRIVATE src/hakkas/hakkas-host.c)
+
 target_link_libraries(app PUBLIC m)
 
 # TODO: Build of Colibri SDK, for creating I/O module drivers.

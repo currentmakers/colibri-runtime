@@ -6,6 +6,7 @@
 #include "colibri/boot.h"
 #include "colibri/environment.h"
 #include "colibri/fs.h"
+#include "colibri/hakkas-host.h"
 #include "colibri/leds.h"
 #include "colibri/luaInterface.h"
 #include "colibri/management.h"
@@ -127,6 +128,24 @@ static void list_directory(const char* path)
 int boot_initialize()
 {
     int error;
+
+    /*
+     * USB and MCUmgr come first, before anything that can abort the boot, so
+     * a device whose boot fails can still be reached and repaired (e.g. a
+     * missing or broken file uploaded again).
+     */
+    error = usb_initialize();
+    if (error != 0)
+    {
+        printk("Failed to enable USB stack. Ignoring.\n");
+    }
+
+    error = management_initialize();
+    if (error != 0)
+    {
+        printk("Failed to enable management. Ignoring.\n");
+    }
+
     slot_count_initialize();
 
     error = events_initialize();
@@ -198,10 +217,13 @@ int boot_initialize()
     }
     k_busy_wait(100);
 
-    error = lua_initialize();
-    if (error)
+    if (environment_available())
     {
-        printk("Unable to initialize Lua. Aborting boot.\n");
+        error = lua_initialize();
+        if (error)
+        {
+            printk("Unable to initialize Lua. Aborting boot.\n");
+        }
     }
     k_busy_wait(100);
 
@@ -222,22 +244,17 @@ int boot_initialize()
         return error;
     }
 
-    error = usb_initialize();
-    if (error != 0)
-    {
-        printk("Failed to enable USB stack. Ignoring.\n");
-    }
-
-    error = management_initialize();
-    if (error != 0)
-    {
-        printk("Failed to enable management. Ignoring.\n");
-    }
-
     error = timing_initialize();
     if (error)
     {
         printk("Unable to initialize timing. Aborting boot.\n");
+        return error;
+    }
+
+    if (IS_ENABLED(CONFIG_HAKKAS))
+    {
+        /* Never aborts the boot: a failure is logged by the engine. */
+        (void)hakkas_host_initialize();
     }
     return error;
 }

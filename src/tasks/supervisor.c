@@ -1,6 +1,9 @@
 #include <zephyr/kernel.h>
 #include <zephyr/debug/thread_analyzer.h>
 #include <zephyr/sys/sys_heap.h>
+#if defined(CONFIG_COMMON_LIBC_MALLOC)
+#include <sys_malloc.h>
+#endif
 #include "colibri/supervisor.h"
 
 /* The heap backing k_malloc()/k_free(), defined by the kernel when
@@ -90,6 +93,18 @@ static void supervisor_tick(struct k_work* work)
            mem_stats.free_bytes,
            mem_stats.allocated_bytes,
            mem_stats.max_allocated_bytes);
+
+#if defined(CONFIG_COMMON_LIBC_MALLOC) && defined(CONFIG_SYS_HEAP_RUNTIME_STATS)
+    /* The C library's malloc() arena: Hakkas allocates from it. */
+    struct sys_memory_stats libc_stats = {0};
+    if (malloc_runtime_stats_get(&libc_stats) == 0)
+    {
+        printk("  libc malloc\n      free %zu, allocated %zu, peak  %zu\n",
+               libc_stats.free_bytes,
+               libc_stats.allocated_bytes,
+               libc_stats.max_allocated_bytes);
+    }
+#endif
 
     k_thread_foreach_unlocked(thread_cb, NULL);
     uint64_t now = k_cycle_get_64();

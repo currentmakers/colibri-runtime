@@ -9,7 +9,7 @@ a flexible and modular framework for developing and deploying applications on Co
 Targets: Colibri MCU6 (STM32H735), with MCU2 (STM32H562) and MCU7 (RP2350) to come. On the bench (MCU6 on
 Colibri 8 rev B with the carrier flash removed), from the workspace root:
 ```bash
-west build -p -b colibri_mcu6 --shield "colibri_carrier colibri_carrier_noflash" colibri-runtime
+west build -p -b colibri_mcu6 --shield "colibri_carrier colibri_carrier_noflash colibri_comm_ethernet" colibri-runtime
 ```
 
 ## Project Structure

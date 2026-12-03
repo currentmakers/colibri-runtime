@@ -6,6 +6,7 @@
 #include "colibri/environment.h"
 
 static char environment[128];
+static bool available;
 
 static bool file_exists(const char* filename)
 {
@@ -117,17 +118,33 @@ int environment_initialize()
     struct fs_file_t file;
     fs_file_t_init(&file);
     int error = fs_open(&file, ENV_FILE_PATH, FS_O_READ);
+    if (error == -ENOENT)
+    {
+        printk("No %s: Lua is not started. Upload it (MCUmgr) and reset.\n", ENV_FILE_PATH);
+        return 0;
+    }
     if (error)
     {
         printk("Unable to open environment file: %s (%d)\n", ENV_FILE_PATH, error);
         return error;
     }
     int bytes_read = fs_read(&file, environment, sizeof(environment));
+    fs_close(&file);
+    if (bytes_read < 0)
+    {
+        printk("Unable to read %s: %d\n", ENV_FILE_PATH, bytes_read);
+        return bytes_read;
+    }
     if (bytes_read == sizeof(environment))
     {
-        printk("Environment space is exhausted, and environment.txt can not be fully read.");
+        printk("Environment space is exhausted, and environment.txt can not be fully read.\n");
         return -ENOMEM;
     }
-    fs_close(&file);
+    available = true;
     return 0;
+}
+
+bool environment_available(void)
+{
+    return available;
 }
