@@ -13,7 +13,7 @@
  * drive when a transfer is issued with `spi_config.slave = i`.
  *
  * For our carrier:
- *   cs-gpios[0] = &gpiob 2         -> on-board MCU3 flash
+ *   cs-gpios[0] = &gpiob 2         -> MCU module flash
  *   cs-gpios[1] = tca6424 P20      -> carrier flash               (slot 0)
  *   cs-gpios[2] = tca6424 P21      -> slot 1
  *   cs-gpios[3] = tca6424 P22      -> slot 2

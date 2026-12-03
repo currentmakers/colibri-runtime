@@ -100,7 +100,7 @@ static void post(event_value_t* data)
 }
 
 /*
- * Event thread stack in CCM SRAM (0x10000000 on STM32F405).
+ * Event thread stack in DTCM.
  *
  *  - __dtcm_noinit_section: skip boot-time zeroing; Zephyr initializes
  *    the active part of the stack itself when the thread starts.

@@ -1,0 +1,29 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright CurrentMakers
+ */
+
+/ {
+	/*
+	 * Slot driver code is read out of each I/O module's EEPROM into RAM and
+	 * executed in place (src/slots/code-arena.c). On the H735 it takes the top
+	 * 64 KB of the 320 KB AXI SRAM, and the kernel keeps the 256 KB below it.
+	 *
+	 * The SoC's SRAM MPU region is sized from CONFIG_SRAM_SIZE, rounded up to a
+	 * power of two, and is execute-never under CONFIG_XIP. With 256 KB it ends
+	 * exactly where the arena starts, so the arena is covered by no static MPU
+	 * region and the background memory map makes it executable. code-arena.c
+	 * asserts that. DTCM cannot hold the arena: the M7 cannot fetch
+	 * instructions from it.
+	 */
+	slot_code_arena: memory@24040000 {
+		compatible = "zephyr,memory-region";
+		reg = <0x24040000 0x10000>;
+		zephyr,memory-region = "IO_DRIVERS";
+	};
+};
+
+/* Kernel SRAM: the 256 KB of AXI SRAM below the arena. */
+&sram0 {
+	reg = <0x24000000 0x40000>;
+};

@@ -25,7 +25,6 @@ target_sources(app PRIVATE
         src/management/eeprom.c
         src/management/fs-ops.c
         src/management/io-test.c
-        src/modbus/modbus.c
         src/slots/code-arena.c
         src/slots/host-api.c
         src/slots/slots.c
@@ -68,11 +67,8 @@ target_sources(app PRIVATE
         lua/helper/luaHeap.c
 )
 
-target_compile_definitions(app PRIVATE
-        # Platform & Optimization
-        ARM
-        M4_COMPILER_GCC
-)
+# Modbus RTU needs a zephyr,modbus-serial node (prj.conf, task T5.6).
+target_sources_ifdef(CONFIG_MODBUS app PRIVATE src/modbus/modbus.c)
 
 target_link_libraries(app PUBLIC m)
 

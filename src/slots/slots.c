@@ -7,6 +7,7 @@
 #include <ctype.h>
 #include <stdlib.h>
 
+#include <zephyr/cache.h>
 #include <zephyr/devicetree.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/eeprom.h>
@@ -417,10 +418,15 @@ static void slot_enumerate_and_load(uint8_t slot_number)
         uint32_t thumb_entry_address = code_base | 0x1u;
 
         /*
-         * The driver bytes were just written as data. Drain the write buffer and
-         * flush the pipeline before branching into them, so the instruction fetch
+         * The driver bytes were just written as data. On a core with caches
+         * (Cortex-M7) they may still sit in the D-cache, and the I-cache may
+         * hold an earlier driver: write the window back and drop the I-cache
+         * (both no-ops without caches). Then drain the write buffer and flush
+         * the pipeline before branching into them, so the instruction fetch
          * cannot see stale memory.
          */
+        sys_cache_data_flush_range(slot_code[slot_number], SLOT_CODE_SIZE);
+        sys_cache_instr_invd_all();
         barrier_dsync_fence_full();
         barrier_isync_fence_full();
 

@@ -1,8 +1,8 @@
 mcumgr over USB CDC ACM (UART transport) — bring-up notes
 =========================================================
 
-Getting `~/go/bin/mcumgr --conntype=serial` working over USB CDC ACM on the
-colibri_mcu3 (STM32F405) board required four separate fixes. Symptoms were
+Getting `~/go/bin/mcumgr --conntype=serial` working over USB CDC ACM required
+four separate fixes. Symptoms were
 misleading, so they're recorded here with the reasoning.
 
 1. CONFIG_UART_MCUMGR=y  (prj.conf)
@@ -12,7 +12,7 @@ misleading, so they're recorded here with the reasoning.
    - Symptom: USB enumerates and DTR toggles, but mcumgr gets no response at all.
    - Verify build/zephyr/.config actually contains both symbols =y.
 
-2. hw-flow-control;  (colibri_mcu3.dts, on the cdc_acm_uart0 node)
+2. hw-flow-control;  (the board DTS, on the cdc_acm_uart0 node)
    - cdc_acm_poll_out() DISCARDS bytes when the TX ring buffer fills, unless
      dev_data->flow_ctrl is true. flow_ctrl comes from the DT `hw-flow-control`
      property. USB has no real RTS/CTS; the property just flips poll_out into

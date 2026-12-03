@@ -6,14 +6,15 @@ a flexible and modular framework for developing and deploying applications on Co
 
 ## Build Instructions
 
-To build for the Colibri MCU3 with the Colibri 3a shield:
+Targets: Colibri MCU6 (STM32H735), with MCU2 (STM32H562) and MCU7 (RP2350) to come. On the bench (MCU6 on
+Colibri 8 rev B with the carrier flash removed), from the workspace root:
 ```bash
-west build -b colibri_mcu3 --shield colibri_carrier
+west build -p -b colibri_mcu6 --shield "colibri_carrier colibri_carrier_noflash" colibri-runtime
 ```
 
 ## Project Structure
 - `src/`: Application source code.
-- `app.overlay`: Device tree overlay for configuring the Colibri MCU3 with the Colibri carrier shield.
+- `boards/<board>.overlay`, `boards/<board>.conf`: per-board devicetree and configuration (the slot code arena).
 - `prj.conf`: Project configuration.
 - `CMakeLists.txt`: Build configuration, referencing sibling modules.
 - `west.yml`: The dependency management configuration for the project.

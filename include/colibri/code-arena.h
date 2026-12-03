@@ -10,18 +10,17 @@
 /*
  * Executable RAM arena holding one Position Independent Code window per slot.
  *
- * The arena is carved out of sram0 in app.overlay rather than declared as an
- * ordinary array, for two reasons:
+ * The arena is carved out of the SRAM in boards/<board>.overlay rather than
+ * declared as an ordinary array, for two reasons:
  *
  *   - Zephyr's SRAM MPU region carries the XN (execute-never) bit whenever
  *     CONFIG_XIP=y, so branching into a normal .bss buffer raises an
- *     instruction access violation. src/slots/code-arena.c gives the arena its
- *     own MPU regions with XN clear, and because the ARMv7-M MPU resolves
- *     overlapping regions in favour of the highest-numbered one, those regions
- *     override the SRAM default.
+ *     instruction access violation. The arena lies outside that region,
+ *     under the executable background memory map; src/slots/code-arena.c
+ *     checks it at build time.
  *
- *   - It pins the arena to a fixed, MPU-alignable address. An __aligned(16384)
- *     array would drift with the rest of .bss and take the region table with it.
+ *   - It pins the arena to a fixed address next to the kernel SRAM. An array
+ *     in .bss would sit inside the SRAM region.
  *
  * The arena is (NOLOAD): unlike .bss it is *not* zeroed at boot and retains
  * whatever survived the last reset. slots_initialize() clears it explicitly.

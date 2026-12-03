@@ -159,11 +159,14 @@ int boot_initialize()
         printk("boot: Unable to initialize NVS: %d. Aborting boot.\n", error);
         return error;
     }
-    error = modbus_initialize();
-    if (error)
+    if (IS_ENABLED(CONFIG_MODBUS))
     {
-        printk("boot: Unable to initialize Modbus: %d. Aborting boot.\n", error);
-        return error;
+        error = modbus_initialize();
+        if (error)
+        {
+            printk("boot: Unable to initialize Modbus: %d. Aborting boot.\n", error);
+            return error;
+        }
     }
 
     printk("Listing directories\n");
