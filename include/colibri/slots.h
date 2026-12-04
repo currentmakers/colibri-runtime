@@ -8,8 +8,21 @@
 
 struct device;   /* Zephyr device handle, forward-declared for the EEPROM API */
 
+/* What slot enumeration found in a slot's EEPROM. */
+typedef enum
+{
+    SLOT_EMPTY = 0,     /* nothing answered (no module, or a blank EEPROM read as 0) */
+    SLOT_INVALID,       /* an EEPROM without the factory fingerprint */
+    SLOT_MODULE,        /* a programmed module */
+} slot_state_t;
+
+/* COLIBRI_DESCRIPTOR_MAX: the longest module descriptor read from an EEPROM
+ * (colibri-sdk/module-descriptor.md); a longer one is ignored. */
+#define COLIBRI_DESCRIPTOR_MAX 3072
+
 typedef struct
 {
+    slot_state_t state;
     uint32_t serial_number;
     uint32_t vendor_id;
     uint32_t vendor_model_id;
@@ -18,6 +31,8 @@ typedef struct
     uint32_t revision;
     char* doc_link;
     char* product_link;
+    char* descriptor;           /* the module descriptor (JSON, NUL-terminated), or NULL */
+    uint32_t descriptor_len;
     uint8_t calibration_data[128];
     uint8_t driver_ram[256] __attribute__((aligned(8)));    // Dedicated RAM for this slot's static variables (.data/.bss)
     const Driver_Interface_t* vmt;                          // Pointer to the driver's functions (returned by register)
@@ -27,6 +42,10 @@ int slots_initialize();
 int slots_reinit_one(uint8_t slot);
 void slots_tick(uint8_t slot, int64_t now);
 void slots_event_for(uint8_t slot, event_t event, int64_t value);
+
+/* What enumeration found in a slot (slot < MAX_SLOTS), or NULL. Read only;
+ * slots_reinit_one() changes it. */
+const slot_info_t* slot_get_info(uint8_t slot);
 
 /*
  * Borrow/return a slot's EEPROM device under the shared bus lock. acquire()

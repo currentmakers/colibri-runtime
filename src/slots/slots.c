@@ -334,6 +334,10 @@ static void slot_enumerate_and_load(uint8_t slot_number)
         free(slot->doc_link);
     if (slot->product_link != empty_prod_link && slot->product_link != broken_prod_link)
         free(slot->product_link);
+    free(slot->descriptor);
+    slot->descriptor = NULL;
+    slot->descriptor_len = 0;
+    slot->state = SLOT_EMPTY;
     slot->vendor_name = NULL;
     slot->model_name = NULL;
     slot->doc_link = NULL;
@@ -346,6 +350,7 @@ static void slot_enumerate_and_load(uint8_t slot_number)
     uint32_t fingerprint = read_eeprom_u32(eeprom, offsetof(eeprom_layout_t, fingerprint));
     if (fingerprint == 0xdeadface)
     {
+        slot->state = SLOT_MODULE;
         slot->serial_number = read_eeprom_u32(eeprom, offsetof(eeprom_layout_t, serial_number));
         slot->vendor_id = read_eeprom_u32(eeprom, offsetof(eeprom_layout_t, vendor_id));
         slot->vendor_model_id = read_eeprom_u32(eeprom, offsetof(eeprom_layout_t, vendor_model_id));
@@ -372,6 +377,18 @@ static void slot_enumerate_and_load(uint8_t slot_number)
         data = read_eeprom_string(eeprom, product_ptr, product_len);
         if (data)
             slot->product_link = data;
+
+        off_t descriptor_ptr = read_eeprom_u32(eeprom, offsetof(eeprom_layout_t, descriptor_ptr));
+        uint32_t descriptor_len = read_eeprom_u32(eeprom, offsetof(eeprom_layout_t, descriptor_len));
+        if (descriptor_len > COLIBRI_DESCRIPTOR_MAX)
+            printk("Slot %d: descriptor of %u bytes ignored (at most %u)\n", slot_number, descriptor_len,
+                   COLIBRI_DESCRIPTOR_MAX);
+        else if (descriptor_len > 0)
+        {
+            slot->descriptor = read_eeprom_string(eeprom, descriptor_ptr, descriptor_len);
+            if (slot->descriptor)
+                slot->descriptor_len = descriptor_len;
+        }
 
         size_t size = sizeof(((eeprom_layout_t*)0)->calibration_data);
         int error = read_eeprom(eeprom, offsetof(eeprom_layout_t, calibration_data), size, slot->calibration_data);
@@ -402,6 +419,7 @@ static void slot_enumerate_and_load(uint8_t slot_number)
         else
         {
             // I/O module not initialized at factory
+            slot->state = SLOT_INVALID;
             slot->vendor_name = (char*)broken_vendor;
             slot->model_name = (char*)broken_model;
             slot->doc_link = (char*)broken_doc_link;
@@ -470,6 +488,11 @@ static void slot_enumerate_and_load(uint8_t slot_number)
            or_unknown(slot->doc_link),
            or_unknown(slot->product_link));
     i2c_detect();
+}
+
+const slot_info_t* slot_get_info(uint8_t slot)
+{
+    return slot < MAX_SLOTS ? &slot_info[slot] : NULL;
 }
 
 static void print_text(char* text, int width)

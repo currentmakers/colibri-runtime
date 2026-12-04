@@ -7,12 +7,13 @@
  * requires. Configuration: /carrier/config/hakkas.json (all defaults when
  * missing), users: /carrier/config/users.json (made on a PC with
  * `hakkas user add` and uploaded with MCUmgr), frontend: /mcu/web.
- * No environment yet: the Colibri environment (slot I/O) comes with
- * colibri-io.
+ * The environment is the Colibri environment of the slots enumeration found
+ * (colibri/hakkas-environment.h).
  */
 #include <zephyr/kernel.h>
 #include <zephyr/linker/section_tags.h>
 
+#include "colibri/hakkas-environment.h"
 #include "colibri/hakkas-host.h"
 
 #include "platform/pal.h"
@@ -56,7 +57,12 @@ static void hakkas_main(void *p1, void *p2, void *p3)
 		log_error("the engine did not start: network");
 		return;
 	}
-	if (!hakkas_zephyr_run(&cfg, NULL))
+	HakkasParams params = {.environment = hakkas_environment_create(&cfg)};
+	if (params.environment == NULL) {
+		log_error("the engine did not start: environment");
+		return;
+	}
+	if (!hakkas_zephyr_run(&cfg, &params))
 		log_error("the engine did not start");
 }
 
