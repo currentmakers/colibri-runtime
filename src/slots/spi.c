@@ -7,13 +7,13 @@
  *
  * Hardware overview
  * -----------------
- * The carrier exposes one STM32 SPI bus (spi1) shared by all slots.
- * spi1 already knows about every slot's chip-select line via its
+ * The carrier exposes one SPI bus (colibri_spi, spi1 on every Colibri MCU)
+ * shared by all slots. It already knows about every slot's chip-select line via its
  * cs-gpios property; the i-th entry of that array is what Zephyr will
  * drive when a transfer is issued with `spi_config.slave = i`.
  *
  * For our carrier:
- *   cs-gpios[0] = &gpiob 2         -> MCU module flash
+ *   cs-gpios[0] = mcu_connector 8  -> MCU module flash (none on MCU7)
  *   cs-gpios[1] = tca6424 P20      -> carrier flash               (slot 0)
  *   cs-gpios[2] = tca6424 P21      -> slot 1
  *   cs-gpios[3] = tca6424 P22      -> slot 2
@@ -26,8 +26,8 @@
  * Which one of the four is addressed is decoded on the I/O module from
  * two select lines that the carrier drives in parallel to all slots:
  *
- *   PA4 -> slot_spi_sel0   (bit 0 of the sub-device address)
- *   PA8 -> slot_spi_sel1   (bit 1 of the sub-device address)
+ *   ~SPICS1 (MCU6 PA4, MCU7 GPIO9) -> slot_spi_sel0 (bit 0 of the sub-device address)
+ *   ~SPICS2 (MCU6 PA8, MCU7 GPIO7) -> slot_spi_sel1 (bit 1 of the sub-device address)
  *
  * Per-transaction sequence:
  *   1. Drive {sel1, sel0} with the 2-bit "address" argument (0..3).
@@ -60,7 +60,7 @@
  *  The raw spi1 handle + per-slot spi_config                            *
  * -------------------------------------------------------------------- */
 
-#define SLOT_SPI_BUS_NODE DT_NODELABEL(spi1)
+#define SLOT_SPI_BUS_NODE DT_NODELABEL(colibri_spi)
 
 static const struct device *const slot_spi_bus =
     DEVICE_DT_GET(SLOT_SPI_BUS_NODE);

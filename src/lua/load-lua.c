@@ -2,9 +2,10 @@
 #include <zephyr/fs/fs.h>
 #include "lua.h"
 #include "lauxlib.h"
+#include "colibri/memory.h"
 
-/* In DTCM: the main SRAM is kept for the C library heap (Hakkas). */
-static char script_cache[8192] __dtcm_bss_section;
+/* In DTCM where there is one: the main SRAM is kept for the C library heap. */
+static char script_cache[8192] COLIBRI_FAST_BSS;
 
 int lua_load_script(lua_State *lua_state, const char* script_path)
 {

@@ -1,0 +1,28 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright CurrentMakers
+ */
+
+/ {
+	/*
+	 * Slot driver code is read out of each I/O module's EEPROM into RAM and
+	 * executed in place (src/slots/code-arena.c). On the RP2350 it takes the
+	 * top 64 KB of the 520 KB SRAM below the board's 1 KB colibri_rwx region
+	 * (SRAM0-9 are one contiguous range), and the kernel keeps the 455 KB below it.
+	 *
+	 * The ARMv8-M MPU has byte-granular region limits, so the SoC's SRAM
+	 * region (execute-never under CONFIG_XIP) ends exactly at CONFIG_SRAM_SIZE,
+	 * where the arena starts. No static region covers the arena, and the
+	 * background memory map makes it executable. code-arena.c asserts that.
+	 */
+	slot_code_arena: memory@20071c00 {
+		compatible = "zephyr,memory-region";
+		reg = <0x20071c00 0x10000>;
+		zephyr,memory-region = "IO_DRIVERS";
+	};
+};
+
+/* Kernel SRAM: the 455 KB below the arena. */
+&sram0 {
+	reg = <0x20000000 0x71c00>;
+};

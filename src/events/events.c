@@ -1,6 +1,7 @@
 #include "zephyr/kernel.h"
 #include "colibri-sdk/colibri-events.h"
 #include <zephyr/linker/section_tags.h>
+#include "colibri/memory.h"
 
 #define EVENT_STACK_SIZE   (8 * 1024)   /* 8 KiB, placed in CCM */
 #define EVENT_THREAD_PRIORITY     10
@@ -16,7 +17,7 @@ typedef struct
 } event_value_t;
 
 /* In DTCM: the main SRAM is kept for the C library heap (Hakkas). */
-static event_subscription subscriptions[EVENTS_MAX_SUBSCRIPTIONS] __dtcm_bss_section;
+static event_subscription subscriptions[EVENTS_MAX_SUBSCRIPTIONS] COLIBRI_FAST_BSS;
 
 /* Not event_msgq: Zephyr's net_mgmt has a global of that name. */
 K_MSGQ_DEFINE(colibri_event_msgq, sizeof(event_value_t), EVENTS_QUEUE_SIZE, 4);
@@ -104,7 +105,7 @@ static void post(event_value_t* data)
 /*
  * Event thread stack in DTCM.
  *
- *  - __dtcm_noinit_section: skip boot-time zeroing; Zephyr initializes
+ *  - COLIBRI_FAST_NOINIT: skip boot-time zeroing; Zephyr initializes
  *    the active part of the stack itself when the thread starts.
  *  - The macro yields an array that satisfies Zephyr's stack-alignment
  *    requirements for the architecture.
@@ -112,7 +113,7 @@ static void post(event_value_t* data)
  * Note: K_THREAD_STACK_DEFINE does not accept a section attribute, so we
  * declare the array manually using the same underlying primitives.
  */
-__dtcm_noinit_section
+COLIBRI_FAST_NOINIT
 static K_KERNEL_STACK_MEMBER(event_thread_stack, EVENT_STACK_SIZE);
 
 static struct k_thread event_thread_data;

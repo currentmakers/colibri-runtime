@@ -21,6 +21,7 @@
 #include "platform/zephyr/zephyr_host.h"
 #include "system/config.h"
 #include "system/log.h"
+#include "colibri/memory.h"
 
 #define HAKKAS_STACK_SIZE 16384
 #define HAKKAS_PRIORITY K_PRIO_PREEMPT(10)
@@ -36,7 +37,7 @@ K_THREAD_STACK_DEFINE(hakkas_stack, HAKKAS_STACK_SIZE);
 static struct k_thread hakkas_thread;
 
 /* Large (paths of PAL_PATH_MAX bytes each): kept off the stack. */
-static Config cfg __dtcm_bss_section;
+static Config cfg COLIBRI_FAST_BSS;
 
 static void hakkas_main(void *p1, void *p2, void *p3)
 {

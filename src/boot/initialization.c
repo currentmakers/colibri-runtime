@@ -26,6 +26,39 @@
 #define LIST_PATH_MAX    128
 
 /*
+ * Directories the runtime and Hakkas write into but never create themselves.
+ * A fresh (just formatted) /carrier or /mcu has none of them, and Hakkas then
+ * cannot store its generated configuration. Hakkas' Zephyr paths are in
+ * hakkas/src/platform/zephyr/zephyr_host.h.
+ */
+static const char* const boot_directories[] = {
+    "/carrier/config",   /* Hakkas: hakkas.json, users.json */
+    "/carrier/pictures", /* Hakkas: environment pictures */
+    "/mcu/web",          /* Hakkas: web frontend */
+};
+
+static void create_missing_directories(void)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(boot_directories); i++)
+    {
+        struct fs_dirent entry;
+        const char* path = boot_directories[i];
+
+        if (fs_stat(path, &entry) == 0)
+        {
+            if (entry.type != FS_DIR_ENTRY_DIR)
+                printk("boot: %s exists but is not a directory\n", path);
+            continue;
+        }
+        int rc = fs_mkdir(path);
+        if (rc == 0)
+            printk("boot: created %s\n", path);
+        else
+            printk("boot: cannot create %s: %d\n", path, rc);
+    }
+}
+
+/*
  * Prints every file under `path`, in unspecified order.
  *
  * Deliberately iterative. The walk is the deepest call path in the firmware:
@@ -187,6 +220,8 @@ int boot_initialize()
             return error;
         }
     }
+
+    create_missing_directories();
 
     printk("Listing directories\n");
     list_directory("/carrier");

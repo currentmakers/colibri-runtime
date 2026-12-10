@@ -4,12 +4,28 @@
 #include "colibri/leds.h"
 #include "colibri/slots.h"
 
-#define LED_STRIP_LABEL DT_NODE_FULL_NAME(LED_STRIP_NODE)
-#define LED_STRIP_NODE DT_ALIAS(led_strip)
-#define LED_STRIP_COUNT DT_PROP(LED_STRIP_NODE, chain_length)
+/*
+ * The carrier's colibri,status-leds node says which LED of the chain sits at
+ * which slot, so LED[n] here is always the LED at slot n (0 = comm slot X8,
+ * 1-7 = X1-X7), whatever order the chain is wired in.
+ */
+#define STATUS_LEDS_NODE DT_COMPAT_GET_ANY_STATUS_OKAY(colibri_status_leds)
+#define LED_STRIP_NODE   DT_PHANDLE(STATUS_LEDS_NODE, led_strip)
+#define LED_STRIP_LABEL  DT_NODE_FULL_NAME(LED_STRIP_NODE)
+#define LED_STRIP_COUNT  DT_PROP(LED_STRIP_NODE, chain_length)
+#define SLOT_LED_COUNT   DT_PROP_LEN(STATUS_LEDS_NODE, slot_leds)
 
 static const struct device* const strip = DEVICE_DT_GET(LED_STRIP_NODE);
 static struct led_rgb pixels[LED_STRIP_COUNT];
+static const uint8_t slot_led[SLOT_LED_COUNT] = DT_PROP(STATUS_LEDS_NODE, slot_leds);
+
+/* The chain LED of `slot`, or NULL for a slot without one. */
+static struct led_rgb* slot_pixel(int slot)
+{
+    if (slot < 0 || slot >= SLOT_LED_COUNT || slot_led[slot] >= LED_STRIP_COUNT)
+        return NULL;
+    return &pixels[slot_led[slot]];
+}
 
 static volatile bool initialized;
 static volatile bool changed;
@@ -21,7 +37,7 @@ static void rgb_set(const event_t event, const int64_t value, int32_t user_data)
 
 int rgb_initialize()
 {
-    for (int i = 0; i < slot_count(); i++)
+    for (int i = 0; i < SLOT_LED_COUNT; i++)
     {
         // The receive of the events have not started yet, so instead of this.
         // events_subscribe((event_t) { create_user_event(COLIBRI_EVENT_TYPE_RGB_INDICATOR, i) }, rgb_set, 0);
@@ -82,17 +98,18 @@ void rgb_set_color(int slot, int32_t rgb)
 {
     if (rgb < 0)
         rgb = translate(rgb);
-    pixels[slot].r = rgb >> 16 & 0xFF;
-    pixels[slot].g = rgb >> 8 & 0xFF;
-    pixels[slot].b = rgb & 0xFF;
-    changed = true;
+    rgb_set_rgb(slot, rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF);
 }
 
 void rgb_set_rgb(int slot, int r, int g, int b)
 {
-    pixels[slot].r = r;
-    pixels[slot].g = g;
-    pixels[slot].b = b;
+    struct led_rgb* pixel = slot_pixel(slot);
+
+    if (pixel == NULL)
+        return;
+    pixel->r = r;
+    pixel->g = g;
+    pixel->b = b;
     changed = true;
 }
 

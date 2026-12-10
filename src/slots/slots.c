@@ -18,6 +18,7 @@
 
 #include "colibri/i2c.h"
 #include "colibri/supervisor.h"
+#include "colibri/memory.h"
 
 #define PWR_PARENT DT_NODELABEL(slot_ctrl_pwr)
 #define RST_PARENT DT_NODELABEL(slot_ctrl_rst)
@@ -125,7 +126,7 @@ static int selected_slot;
 static uint32_t powered = 0;
 static uint32_t reset_asserted = 0;
 
-static slot_info_t slot_info[MAX_SLOTS] __dtcm_noinit_section __aligned(8);
+static slot_info_t slot_info[MAX_SLOTS] COLIBRI_FAST_NOINIT __aligned(8);
 
 static int slot_set_state(const struct gpio_dt_spec* pins, size_t pin_count, uint8_t slot, bool active)
 {

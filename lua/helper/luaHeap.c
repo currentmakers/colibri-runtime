@@ -10,6 +10,7 @@
 #include "../luaconf.h"
 #include "luaHeap.h"
 #include "colibri/luaProjectConfig.h"
+#include "colibri/memory.h"
 
 /* Block sizes must not get too small. */
 #define LUA_HEAP_MINIMUM_BLOCK_SIZE	( ( size_t ) ( xHeapStructSize << 1 ) )
@@ -17,7 +18,7 @@
 /* Assumes 8bit bytes! */
 #define LUA_HEAP_BITS_PER_BYTE		( ( size_t ) 8 )
 
-static uint8_t ucHeap[LUA_HEAP_SIZE] __dtcm_noinit_section __aligned(8);
+static uint8_t ucHeap[LUA_HEAP_SIZE] COLIBRI_FAST_NOINIT __aligned(8);
 
 
 #ifndef LUA_BYTE_ALIGNMENT

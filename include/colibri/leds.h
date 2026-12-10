@@ -15,7 +15,7 @@ void led_set_green();
 void led_set_red();
 void led_set_both();
 
-// Neopixel LED
+// Carrier status LEDs (WS2812), by slot: 0 = comm slot (X8), 1-7 = X1-X7
 void rgb_set_off(int slot);
 void rgb_set_green(int slot);
 void rgb_set_red(int slot);
