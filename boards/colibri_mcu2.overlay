@@ -1,0 +1,28 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright CurrentMakers
+ */
+
+/ {
+	/*
+	 * Slot driver code is read out of each I/O module's EEPROM into RAM and
+	 * executed in place (src/slots/code-arena.c). On the H562 it takes the
+	 * top 64 KB of the 640 KB SRAM (SRAM1-3 are one contiguous range, merged
+	 * by the board), and the kernel keeps the 576 KB below it.
+	 *
+	 * The ARMv8-M MPU has byte-granular region limits, so the SoC's SRAM
+	 * region (execute-never under CONFIG_XIP) ends exactly at CONFIG_SRAM_SIZE,
+	 * where the arena starts. No static region covers the arena, and the
+	 * background memory map makes it executable. code-arena.c asserts that.
+	 */
+	slot_code_arena: memory@20090000 {
+		compatible = "zephyr,memory-region";
+		reg = <0x20090000 0x10000>;
+		zephyr,memory-region = "IO_DRIVERS";
+	};
+};
+
+/* Kernel SRAM: the 576 KB below the arena. */
+&sram1 {
+	reg = <0x20000000 0x90000>;
+};

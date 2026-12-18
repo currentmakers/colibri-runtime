@@ -5,8 +5,11 @@
  * The Colibri environment for Hakkas (hakkas/specifications/04-drivers.md
  * §0, §1). See colibri/hakkas-environment.h.
  *
- * Ports are named per slot, slot<n>-<channel group> (04 §1), from each
- * module's descriptor in its EEPROM (colibri-sdk/module-descriptor.md).
+ * Ports are named per slot, io<n>-<channel group> (04 §1: the label printed on the carrier, IO1-IO7), from each
+ * module's descriptor in its EEPROM (colibri-sdk/module-descriptor.md). An
+ * RS485U's Modbus devices add theirs from its site descriptor (add_site_ports,
+ * colibri-manifest/modbus-remote-io.md): io<n>-<device>.<variable> for a
+ * value read, ...<variable>.set for a write, <device>.online and .fault.
  * Sensor values: the environment subscribes to each sensor channel's event
  * and pushes the value into Hakkas' sink from the event thread. Actuator
  * writes: published as the channel's event without waiting, which the
@@ -35,6 +38,10 @@
 #include "colibri-sdk/colibri-events.h"
 #include "colibri/events.h"
 #include "colibri/slots.h"
+#ifdef COLIBRI_REMOTE_IO
+#include "colibri/remote-io.h"
+#include "../modbus/site.h"
+#endif
 
 #include "system/log.h"
 
@@ -375,7 +382,7 @@ static bool add_port(Colibri *e, uint8_t slot, const struct d_channel *c, Hakkas
 		return true;
 	}
 
-	char *id = format("slot%u-%s", slot, c->id);
+	char *id = format("io%u-%s", slot, c->id);
 	if (id == NULL)
 		return false;
 	HakkasEnvPort **ports = output ? &e->in_ports : &e->out_ports;
@@ -408,6 +415,116 @@ static bool add_port(Colibri *e, uint8_t slot, const struct d_channel *c, Hakkas
 	ids[m->port_count++] = id;
 	return true;
 }
+
+#ifdef COLIBRI_REMOTE_IO
+/* The ports of an RS485U's Modbus devices (none without a site). */
+static size_t site_port_count(const struct site *site)
+{
+	size_t n = 0;
+	for (uint8_t sg = 0; site != NULL && sg < SITE_SEGMENTS; sg++)
+		n += 2u * site->segments[sg].device_count;
+	for (uint16_t i = 0; site != NULL && i < site->variable_count; i++) {
+		n += (site->variables[i].flags & SITE_SCANNED) ? 1 : 0;
+		n += (site->variables[i].flags & SITE_WRITABLE) ? 1 : 0;
+	}
+	return n;
+}
+
+/* "Main incomer, Cabinet A1" or less: what says where a device is. */
+static char *device_text(const struct site_device *d)
+{
+	return format("%s%s%s%s%s", d->equipment, d->description ? ", " : "",
+		      d->description ? d->description : "", d->location ? ", " : "",
+		      d->location ? d->location : "");
+}
+
+/* add_port() for a channel whose id was made for it (and is freed here:
+ * add_port() makes its own, io<n>-<id>). The rest of c stays referenced. */
+static bool add_site_port(Colibri *e, uint8_t slot, HakkasEnvModule *m, const char **ids,
+			  struct d_channel *c)
+{
+	bool ok = c->id != NULL && add_port(e, slot, c, m, ids);
+	free((char *)c->id);
+	c->id = NULL;
+	return ok;
+}
+
+/* Adds the site's ports to the module; false only without memory. Every
+ * string is copied: remote_io_stop() frees the site. */
+static bool add_site_ports(Colibri *e, uint8_t slot, const struct site *site, HakkasEnvModule *m,
+			   const char **ids)
+{
+	for (uint8_t sg = 0; sg < SITE_SEGMENTS; sg++) {
+		const struct site_segment *s = &site->segments[sg];
+		for (uint8_t dv = 0; dv < s->device_count; dv++) {
+			const struct site_device *d = &s->devices[dv];
+			char *where = device_text(d);
+			if (where == NULL)
+				return false;
+			struct d_channel status[2] = {
+				{.id = format("%s.online", d->name), .direction = "input", .type = "bool",
+				 .min = NAN, .max = NAN,
+				 .description = format("%s answers (%s)", d->name, where),
+				 .event = {.type = "run_indication", .parameter = d->parameter,
+					   .encoding = "bit"}},
+				{.id = format("%s.fault", d->name), .direction = "input", .type = "bool",
+				 .min = NAN, .max = NAN,
+				 .description = format("%s answers a read with a Modbus exception (%s)",
+						       d->name, where),
+				 .event = {.type = "alarm_indication", .parameter = d->parameter,
+					   .encoding = "bit"}},
+			};
+			for (int k = 0; k < 2; k++) {
+				if (status[k].id == NULL || status[k].description == NULL ||
+				    !add_site_port(e, slot, m, ids, &status[k])) {
+					free(where);
+					return false;
+				}
+			}
+			for (uint16_t i = 0; i < site->variable_count; i++) {
+				const struct site_variable *v = &site->variables[i];
+				if (v->segment != sg || v->device != dv)
+					continue;
+				const char *what = v->description != NULL ? v->description : v->id;
+				bool is_bool = v->type == SITE_BOOL;
+				struct d_channel c = {
+					.type = is_bool ? "bool" : "number",
+					.unit = v->unit != NULL ? format("%s", v->unit) : NULL,
+					.min = isnan(v->min) ? NAN : v->min,
+					.max = isnan(v->max) ? NAN : v->max,
+					.description = format("%s (%s)", what, where),
+					.event = {.parameter = v->parameter,
+						  .encoding = is_bool ? "bit" : "f32"},
+				};
+				if ((v->unit != NULL && c.unit == NULL) || c.description == NULL) {
+					free(where);
+					return false;
+				}
+				if (v->flags & SITE_SCANNED) {
+					c.id = format("%s", v->id);
+					c.direction = "input";
+					c.event.type = "measured_value";
+					if (!add_site_port(e, slot, m, ids, &c)) {
+						free(where);
+						return false;
+					}
+				}
+				if (v->flags & SITE_WRITABLE) {
+					c.id = format("%s.set", v->id);
+					c.direction = "output";
+					c.event.type = "output";
+					if (!add_site_port(e, slot, m, ids, &c)) {
+						free(where);
+						return false;
+					}
+				}
+			}
+			free(where);
+		}
+	}
+	return true;
+}
+#endif
 
 /* The module in slot, from its EEPROM and descriptor; false only without
  * memory. */
@@ -467,15 +584,25 @@ static bool add_module(Colibri *e, uint8_t slot, const slot_info_t *info)
 		}
 	}
 
-	if (decoded & MODULE_TYPE_DECODED && parsed.channels_len > 0) {
-		const char **ids = calloc(parsed.channels_len, sizeof(*ids));
+	size_t channels = decoded & MODULE_TYPE_DECODED ? parsed.channels_len : 0;
+	size_t extra = 0;
+#ifdef COLIBRI_REMOTE_IO
+	const struct site *site = remote_io_site(slot);
+	extra = site_port_count(site);
+#endif
+	if (channels + extra > 0) {
+		const char **ids = calloc(channels + extra, sizeof(*ids));
 		if (ids == NULL)
 			return false;
 		m->ports = ids;
-		for (size_t i = 0; i < parsed.channels_len; i++) {
+		for (size_t i = 0; i < channels; i++) {
 			if (!add_port(e, slot, &parsed.channels[i], m, ids))
 				return false;
 		}
+#ifdef COLIBRI_REMOTE_IO
+		if (site != NULL && !add_site_ports(e, slot, site, m, ids))
+			return false;
+#endif
 	}
 
 	if (decoded & MODULE_TYPE_DECODED && parsed.positions_len > 0) {
@@ -487,7 +614,7 @@ static bool add_module(Colibri *e, uint8_t slot, const slot_info_t *info)
 			const struct d_position *p = &parsed.positions[i];
 			if (p->channel == NULL || isnan(p->x) || isnan(p->y))
 				continue;
-			/* The port of the position's channel: slot<n>-<channel>. */
+			/* The port of the position's channel: io<n>-<channel>. */
 			const char *port = NULL;
 			for (size_t k = 0; k < m->port_count && port == NULL; k++) {
 				const char *id = m->ports[k];

@@ -70,9 +70,10 @@ SETTLE_SECONDS = 3
 # TODO: confirm the acceptable calibration tolerance with the hardwarne team.
 TOLERANCE_VOLTS = 0.05
 
-# Starting guess for k (DAC counts/volt), close to where real hardware lands
-# -- avoids assuming the ideal 4095/10V DAC scale as a first guess.
-INITIAL_K_GUESS = 309.0
+# Starting guess for k (DAC counts/volt): the rev C nominal, REF3040 4.096 V
+# reference x 2.56 output gain = 10.486 V full scale, 4096 / 10.486 = 390.6.
+# (Rev B, with the 3.3 V slot rail as reference, landed near 309.)
+INITIAL_K_GUESS = 390.6
 
 # Bound on the +-1-LSB narrowing loop after the initial ratio jump.
 MAX_TRIM_STEPS = 6

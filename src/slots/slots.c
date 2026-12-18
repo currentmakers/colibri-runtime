@@ -19,6 +19,7 @@
 #include "colibri/i2c.h"
 #include "colibri/supervisor.h"
 #include "colibri/memory.h"
+#include "colibri/remote-io.h"
 
 #define PWR_PARENT DT_NODELABEL(slot_ctrl_pwr)
 #define RST_PARENT DT_NODELABEL(slot_ctrl_rst)
@@ -589,6 +590,10 @@ int slots_reinit_one(uint8_t slot)
     if (slot > slot_count())
         return -EINVAL;
 
+#ifdef COLIBRI_REMOTE_IO
+    remote_io_stop(slot);
+#endif
+
     slot_set_reset_state(slot, true);
     slot_set_power_state(slot, false);
     k_msleep(50); // Let the module fully de-energize before restoring power.
@@ -604,6 +609,14 @@ void slots_tick(uint8_t slot_number, int64_t now)
 {
     event_t event_id = (event_t){.io = false, .slot = slot_number, .type = COLIBRI_EVENT_TYPE_TIME_PERIOD, .parameter = 10};
     slots_event_for(slot_number, event_id, now);
+#ifdef COLIBRI_REMOTE_IO
+    // An RS485U with a site descriptor: the runtime itself drives its co-processor.
+    if (remote_io_active(slot_number))
+    {
+        slot_select(slot_number);
+        remote_io_tick(slot_number);
+    }
+#endif
 }
 
 void slots_event_for(uint8_t slot_number, event_t event, int64_t value)

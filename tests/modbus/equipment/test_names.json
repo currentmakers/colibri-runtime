@@ -1,0 +1,7 @@
+{
+  "equipment": "test_names",
+  "name": "Names at the limits (test only)",
+  "variables": [
+    {"id": "a_variable_name_of_thirty_two_ch", "table": "holding", "address": 0}
+  ]
+}

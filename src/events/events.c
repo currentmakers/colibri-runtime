@@ -6,7 +6,7 @@
 #define EVENT_STACK_SIZE   (8 * 1024)   /* 8 KiB, placed in CCM */
 #define EVENT_THREAD_PRIORITY     10
 
-#define EVENTS_MAX_SUBSCRIPTIONS 256
+#define EVENTS_MAX_SUBSCRIPTIONS 1024 /* Hakkas subscribes to every sensor channel: up to 1024 ports */
 #define EVENTS_QUEUE_SIZE 256
 
 // This is a private struct type for this C file only. Not part of any public API.
@@ -69,7 +69,7 @@ void* events_subscribe(event_t event_type, event_callback callback, int32_t user
 void events_unsubscribe(void* subscription)
 {
     size_t index = (size_t)subscription;
-    if (index < 0 || index > EVENTS_MAX_SUBSCRIPTIONS)
+    if (index >= EVENTS_MAX_SUBSCRIPTIONS)
         return;
     event_subscription* sub = &subscriptions[index];
     sub->callback = NULL;

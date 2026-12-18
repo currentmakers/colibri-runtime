@@ -216,6 +216,32 @@ int slot_spi_write(uint8_t address, uint8_t *data, uint16_t length)
  * `to_write` may be NULL, in which case the SPI controller's default
  * overrun byte is shifted out.
  */
+/*
+ * Per-slot clock and mode, set by a driver through Host_API_t.spi_configure
+ * (for example the MAX31865, which only talks SPI mode 1 or 3).
+ */
+int slot_spi_configure(uint32_t frequency, uint8_t mode)
+{
+    int slot;
+    struct spi_config *cfg = current_slot_cfg(&slot);
+    if (cfg == NULL) {
+        return -ENODEV;
+    }
+    if (mode > 3 || frequency == 0U) {
+        return -EINVAL;
+    }
+    spi_operation_t operation = SLOT_SPI_DEFAULT_OPERATION;
+    if (mode & 0x1) {
+        operation |= SPI_MODE_CPHA;
+    }
+    if (mode & 0x2) {
+        operation |= SPI_MODE_CPOL;
+    }
+    cfg->frequency = frequency;
+    cfg->operation = operation;
+    return 0;
+}
+
 int slot_spi_read(uint8_t address, uint8_t *to_write, uint8_t *to_read,
                    uint16_t length)
 {

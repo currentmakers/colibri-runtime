@@ -71,6 +71,8 @@ int slot_i2c_read(uint8_t address, uint8_t *data, uint16_t length);
 /* Defined in src/slots/spi.c */
 int slot_spi_write(uint8_t address, uint8_t *data, uint16_t length);
 int slot_spi_read(uint8_t address, uint8_t *to_write, uint8_t *to_read, uint16_t length);
+/* Clock and SPI mode (0-3) for the selected slot's later transfers. */
+int slot_spi_configure(uint32_t frequency, uint8_t mode);
 
 extern const Host_API_t host_api;
 

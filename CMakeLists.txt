@@ -73,6 +73,29 @@ target_sources_ifdef(CONFIG_MODBUS app PRIVATE src/modbus/modbus.c)
 # The Hakkas engine host (the hakkas Zephyr module, CONFIG_HAKKAS).
 target_sources_ifdef(CONFIG_HAKKAS app PRIVATE src/hakkas/hakkas-host.c src/hakkas/hakkas-environment.c)
 
+# Modbus remote I/O through RS485U modules (colibri-manifest/modbus-remote-io.md).
+# It parses its descriptors with the cJSON that the Hakkas module compiles,
+# with Hakkas' definitions (hakkas/cmake/HakkasSources.cmake), and talks to
+# the module's co-processor with the protocol in colibri-drivers/include.
+# tests/modbus/ runs the portable part on a PC.
+if(CONFIG_HAKKAS)
+  if(DEFINED ZEPHYR_HAKKAS_MODULE_DIR)
+    set(COLIBRI_HAKKAS_DIR ${ZEPHYR_HAKKAS_MODULE_DIR})
+  else()
+    set(COLIBRI_HAKKAS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../hakkas)
+  endif()
+  target_sources(app PRIVATE
+          src/modbus/site.c
+          src/modbus/remote-io.c
+          src/modbus/remote-io-zephyr.c
+  )
+  target_include_directories(app PRIVATE
+          ${COLIBRI_HAKKAS_DIR}/third_party/cjson
+          ${CMAKE_CURRENT_SOURCE_DIR}/../colibri-drivers/include
+  )
+  target_compile_definitions(app PRIVATE COLIBRI_REMOTE_IO=1 CJSON_NESTING_LIMIT=32)
+endif()
+
 target_link_libraries(app PUBLIC m)
 
 # TODO: Build of Colibri SDK, for creating I/O module drivers.

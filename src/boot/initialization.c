@@ -15,6 +15,7 @@
 #include "colibri/tasks.h"
 #include "colibri/timing.h"
 #include "colibri/usb.h"
+#include "colibri/remote-io.h"
 
 /*
  * Bounds on the directory walk below. LIST_PENDING_MAX is how many
@@ -222,6 +223,9 @@ int boot_initialize()
     }
 
     create_missing_directories();
+#ifdef COLIBRI_REMOTE_IO
+    remote_io_initialize();   /* needs /carrier and the slots; before the I/O thread */
+#endif
 
     printk("Listing directories\n");
     list_directory("/carrier");

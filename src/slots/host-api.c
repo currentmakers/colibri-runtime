@@ -52,6 +52,11 @@ static int32_t host_slot_spi_read(uint8_t address, uint8_t* to_write, uint8_t* t
     return slot_spi_read(address, to_write, to_read, length);
 }
 
+static int32_t host_slot_spi_configure(uint32_t frequency, uint8_t mode)
+{
+    return slot_spi_configure(frequency, mode);
+}
+
 static void host_log(const char* msg)
 {
     printk("[slot %d] %s\n", slot_selected(), msg);
@@ -72,7 +77,8 @@ const Host_API_t host_api = {
     .spi_write = host_slot_spi_write,
     .spi_read = host_slot_spi_read,
     .log = host_log,
-    .log_value = host_log_value
+    .log_value = host_log_value,
+    .spi_configure = host_slot_spi_configure
 };
 
 

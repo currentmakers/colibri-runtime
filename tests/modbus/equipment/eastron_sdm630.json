@@ -1,0 +1,18 @@
+{
+  "equipment": "eastron_sdm630",
+  "name": "Eastron SDM630 Modbus V2 (test data: check addresses against the manual before use)",
+  "vendor": "Eastron",
+  "serial": {"baud": 9600, "parity": "none", "stop_bits": 1},
+  "byte_order": "big",
+  "word_order": "high_first",
+  "variables": [
+    {"id": "l1_voltage", "table": "input", "address": 0, "type": "f32", "unit": "V"},
+    {"id": "l2_voltage", "table": "input", "address": 2, "type": "f32", "unit": "V"},
+    {"id": "l3_voltage", "table": "input", "address": 4, "type": "f32", "unit": "V"},
+    {"id": "l1_current", "table": "input", "address": 6, "type": "f32", "unit": "A"},
+    {"id": "total_power", "table": "input", "address": 52, "type": "f32", "unit": "W"},
+    {"id": "total_kwh", "table": "input", "address": 342, "type": "f32", "unit": "kWh"},
+    {"id": "demand_period", "table": "holding", "address": 2, "type": "f32", "unit": "min",
+     "access": "rw", "min": 0, "max": 60}
+  ]
+}

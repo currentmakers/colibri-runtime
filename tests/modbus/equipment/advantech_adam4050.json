@@ -1,0 +1,16 @@
+{
+  "equipment": "advantech_adam4050",
+  "name": "Advantech ADAM-4050, 7 DI + 8 DO (test data: check addresses against the manual before use)",
+  "vendor": "Advantech",
+  "variables": [
+    {"id": "di0", "table": "coil", "address": 0},
+    {"id": "di1", "table": "coil", "address": 1},
+    {"id": "di2", "table": "coil", "address": 2},
+    {"id": "do0", "table": "coil", "address": 16, "access": "rw"},
+    {"id": "do1", "table": "coil", "address": 17, "access": "rw"},
+    {"id": "status", "table": "holding", "address": 10, "type": "bool", "bit": 3},
+    {"id": "setpoint", "table": "holding", "address": 20, "type": "i16", "scale": 0.1,
+     "access": "rw"},
+    {"id": "counter", "table": "holding", "address": 30, "type": "u32", "word_order": "low_first"}
+  ]
+}
