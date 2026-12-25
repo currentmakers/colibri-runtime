@@ -1,0 +1,4 @@
+/* The carrier's M24M01: 128 KB. */
+&eeprom0 {
+	size = <0x20000>;
+};

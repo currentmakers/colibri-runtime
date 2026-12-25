@@ -71,7 +71,8 @@ target_sources(app PRIVATE
 target_sources_ifdef(CONFIG_MODBUS app PRIVATE src/modbus/modbus.c)
 
 # The Hakkas engine host (the hakkas Zephyr module, CONFIG_HAKKAS).
-target_sources_ifdef(CONFIG_HAKKAS app PRIVATE src/hakkas/hakkas-host.c src/hakkas/hakkas-environment.c)
+target_sources_ifdef(CONFIG_HAKKAS app PRIVATE src/hakkas/hakkas-host.c src/hakkas/hakkas-environment.c
+        src/hakkas/retain-store.c)
 
 # Modbus remote I/O through RS485U modules (colibri-manifest/modbus-remote-io.md).
 # It parses its descriptors with the cJSON that the Hakkas module compiles,

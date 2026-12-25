@@ -8,13 +8,15 @@
  * missing), users: /carrier/config/users.json (made on a PC with
  * `hakkas user add` and uploaded with MCUmgr), frontend: /mcu/web.
  * The environment is the Colibri environment of the slots enumeration found
- * (colibri/hakkas-environment.h).
+ * (colibri/hakkas-environment.h), and retained values are kept in the
+ * carrier's EEPROM (colibri/retain-store.h).
  */
 #include <zephyr/kernel.h>
 #include <zephyr/linker/section_tags.h>
 
 #include "colibri/hakkas-environment.h"
 #include "colibri/hakkas-host.h"
+#include "colibri/retain-store.h"
 
 #include "platform/pal.h"
 #include "platform/zephyr/log_console.h"
@@ -63,6 +65,7 @@ static void hakkas_main(void *p1, void *p2, void *p3)
 		log_error("the engine did not start: environment");
 		return;
 	}
+	params.retain_store = retain_store_create();
 	if (!hakkas_zephyr_run(&cfg, &params))
 		log_error("the engine did not start");
 }
