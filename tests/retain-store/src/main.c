@@ -12,6 +12,19 @@
 
 #include "colibri/retain-store.h"
 
+#ifdef CONFIG_TEST_ABSENT
+
+/* The driver is ready, but no chip answers: no store. */
+ZTEST(retain_store, test_absent)
+{
+	zassert_true(device_is_ready(DEVICE_DT_GET(DT_NODELABEL(eeprom0))));
+	zassert_is_null(retain_store_create());
+}
+
+ZTEST_SUITE(retain_store, NULL, NULL, NULL, NULL, NULL);
+
+#else
+
 static const struct device *const eeprom = DEVICE_DT_GET(DT_NODELABEL(eeprom0));
 static const HakkasRetainStore *store;
 
@@ -123,3 +136,5 @@ ZTEST(retain_store, test_failure)
 }
 
 ZTEST_SUITE(retain_store, NULL, setup, NULL, NULL, NULL);
+
+#endif

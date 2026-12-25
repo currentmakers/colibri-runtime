@@ -158,8 +158,13 @@ const HakkasRetainStore *retain_store_create(void)
 		.flush = store_flush,
 	};
 
+	/* The driver is ready also when no chip answers, as on a carrier
+	 * without the EEPROM, so read from it. */
+	uint8_t probe;
+
 	if (!device_is_ready(eeprom) ||
-	    eeprom_get_size(eeprom) < RETAIN_STORE_OFFSET + HAKKAS_RETAIN_AREA_SIZE) {
+	    eeprom_get_size(eeprom) < RETAIN_STORE_OFFSET + HAKKAS_RETAIN_AREA_SIZE ||
+	    eeprom_read(eeprom, RETAIN_STORE_OFFSET, &probe, 1) != 0) {
 		printk("retained values: no EEPROM on the carrier for them\n");
 		return NULL;
 	}

@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+config TEST_ABSENT
+	bool "Test a carrier without the EEPROM"
+
+source "Kconfig.zephyr"

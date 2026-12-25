@@ -1,0 +1,14 @@
+/* A carrier without the EEPROM: the real driver on a bus where nothing
+ * answers. */
+/delete-node/ &eeprom0;
+
+&i2c0 {
+	eeprom0: eeprom@50 {
+		compatible = "atmel,at24";
+		reg = <0x50>;
+		size = <0x20000>;
+		pagesize = <256>;
+		address-width = <16>;
+		timeout = <5>;
+	};
+};
