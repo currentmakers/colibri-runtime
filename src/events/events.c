@@ -1,6 +1,7 @@
 #include "zephyr/kernel.h"
 #include "colibri-sdk/colibri-events.h"
 #include <zephyr/linker/section_tags.h>
+#include "colibri/events.h"
 #include "colibri/memory.h"
 
 #define EVENT_STACK_SIZE   (8 * 1024)   /* 8 KiB, placed in CCM */
@@ -74,6 +75,15 @@ void events_unsubscribe(void* subscription)
     event_subscription* sub = &subscriptions[index];
     sub->callback = NULL;
     sub->event_type.type = COLIBRI_EVENT_TYPE_NONE;
+}
+
+void events_unsubscribe_all(event_callback callback)
+{
+    for (size_t i = 0; i < EVENTS_MAX_SUBSCRIPTIONS; i++)
+    {
+        if (subscriptions[i].callback == callback)
+            events_unsubscribe((void*)i);
+    }
 }
 
 static void post(event_value_t* data)

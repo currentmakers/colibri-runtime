@@ -25,6 +25,7 @@ target_sources(app PRIVATE
         src/management/eeprom.c
         src/management/fs-ops.c
         src/management/io-test.c
+        src/slots/channels.c
         src/slots/code-arena.c
         src/slots/host-api.c
         src/slots/slots.c

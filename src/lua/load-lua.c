@@ -37,8 +37,7 @@ int lua_load_script(lua_State *lua_state, const char* script_path)
     if (luaL_dostring(lua_state, script_cache) != LUA_OK)
     {
         printk("Failed to load script: %s\n", lua_tostring(lua_state, -1));
-        lua_close(lua_state);
-        lua_state = NULL;
+        lua_pop(lua_state, 1);      /* the state stays the caller's: an updated script closes it */
         return -ESRCH;
     }
     return 0;

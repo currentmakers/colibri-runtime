@@ -36,6 +36,7 @@
 #include <zephyr/sys/util.h>
 
 #include "colibri-sdk/colibri-events.h"
+#include "colibri/channels.h"
 #include "colibri/events.h"
 #include "colibri/slots.h"
 #ifdef COLIBRI_REMOTE_IO
@@ -47,7 +48,6 @@
 
 /* ---- The module descriptor (colibri-sdk/module-descriptor.md) ----------- */
 
-#define DESCRIPTOR_CHANNELS_MAX 16
 #define DESCRIPTOR_POSITIONS_MAX 32
 
 /* Numbers as double: as float, 0.2415 became 0.24150000512599945. */
@@ -143,39 +143,6 @@ static const struct json_obj_descr module_descr[] = {
 };
 #define MODULE_TYPE_DECODED BIT(0)
 #define MODULE_PICTURE_DECODED BIT(3)
-
-/* The event type names of a descriptor: COLIBRI_EVENT_TYPE_<NAME>. */
-static const struct {
-	const char *name;
-	uint16_t type;
-} event_types[] = {
-	{"error_code", COLIBRI_EVENT_TYPE_ERROR_CODE},
-	{"config", COLIBRI_EVENT_TYPE_CONFIG},
-	{"time_period", COLIBRI_EVENT_TYPE_TIME_PERIOD},
-	{"measured_value", COLIBRI_EVENT_TYPE_MEASURED_VALUE},
-	{"output", COLIBRI_EVENT_TYPE_OUTPUT},
-	{"setpoint", COLIBRI_EVENT_TYPE_SETPOINT},
-	{"computed_value", COLIBRI_EVENT_TYPE_COMPUTED_VALUE},
-	{"counter", COLIBRI_EVENT_TYPE_COUNTER},
-	{"alarm_indication", COLIBRI_EVENT_TYPE_ALARM_INDICATION},
-	{"min_value", COLIBRI_EVENT_TYPE_MIN_VALUE},
-	{"max_value", COLIBRI_EVENT_TYPE_MAX_VALUE},
-	{"low_threshold", COLIBRI_EVENT_TYPE_LOW_THRESHOLD},
-	{"high_threshold", COLIBRI_EVENT_TYPE_HIGH_THRESHOLD},
-	{"run_indication", COLIBRI_EVENT_TYPE_RUN_INDICATION},
-	{"rgb_indicator", COLIBRI_EVENT_TYPE_RGB_INDICATOR},
-	{"time", COLIBRI_EVENT_TYPE_TIME},
-	{"modbus_update", COLIBRI_EVENT_TYPE_MODBUS_UPDATE},
-	{"mqtt", COLIBRI_EVENT_TYPE_MQTT},
-	{"lua_updated", COLIBRI_EVENT_TYPE_LUA_UPDATED},
-};
-
-enum encoding {
-	ENC_F32,
-	ENC_I32,
-	ENC_U32,
-	ENC_BIT,
-};
 
 /* ---- The environment ---------------------------------------------------- */
 
@@ -282,17 +249,6 @@ static char *format(const char *fmt, ...)
 	return s;
 }
 
-static bool event_type(const char *name, uint16_t *out)
-{
-	for (size_t i = 0; i < ARRAY_SIZE(event_types); i++) {
-		if (strcmp(event_types[i].name, name) == 0) {
-			*out = event_types[i].type;
-			return true;
-		}
-	}
-	return false;
-}
-
 /* "Colibri AIV" -> "colibri_aiv": the type of a module without a descriptor. */
 static char *type_from_name(const char *name)
 {
@@ -354,22 +310,15 @@ static bool add_port(Colibri *e, uint8_t slot, const struct d_channel *c, Hakkas
 	}
 	uint32_t count = c->count <= 0 ? 1 : (uint32_t)c->count;
 	uint16_t type = output ? COLIBRI_EVENT_TYPE_OUTPUT : COLIBRI_EVENT_TYPE_MEASURED_VALUE;
-	if (c->event.type != NULL && !event_type(c->event.type, &type)) {
+	if (c->event.type != NULL && !channel_event_type(c->event.type, &type)) {
 		log_warn("environment: slot %u: channel %s: unknown event type %s: skipped", slot, c->id,
 			 c->event.type);
 		return true;
 	}
-	uint8_t encoding = is_bool ? ENC_BIT : ENC_F32;
+	uint8_t encoding = is_bool ? CHANNEL_BIT : CHANNEL_F32;
 	if (c->event.encoding != NULL) {
-		if (strcmp(c->event.encoding, "f32") == 0)
-			encoding = ENC_F32;
-		else if (strcmp(c->event.encoding, "i32") == 0)
-			encoding = ENC_I32;
-		else if (strcmp(c->event.encoding, "u32") == 0)
-			encoding = ENC_U32;
-		else if (strcmp(c->event.encoding, "bit") == 0)
-			encoding = ENC_BIT;
-		else {
+		encoding = channel_encoding_named(c->event.encoding);
+		if (encoding == CHANNEL_UNKNOWN) {
 			log_warn("environment: slot %u: channel %s: unknown encoding %s: skipped", slot,
 				 c->id, c->event.encoding);
 			return true;
@@ -681,16 +630,16 @@ static void on_sensor_event(event_t event, int64_t value, int32_t user_data)
 	HakkasValue v;
 	uint32_t bits = (uint32_t)value;
 	switch (r->encoding) {
-	case ENC_F32: {
+	case CHANNEL_F32: {
 		float f;
 		memcpy(&f, &bits, sizeof(f));
 		v = linkable_from_f64(f);
 		break;
 	}
-	case ENC_I32:
+	case CHANNEL_I32:
 		v = linkable_from_i64((int32_t)bits);
 		break;
-	case ENC_U32:
+	case CHANNEL_U32:
 		v = linkable_from_i64(bits);
 		break;
 	default:
@@ -756,10 +705,10 @@ static void env_write(void *ctx, int port, int index, const HakkasValue *value)
 	uint32_t bits;
 	if (value->type == LINKABLE_BOOL) {
 		bits = value->as.b ? 1 : 0;
-	} else if (r->encoding == ENC_F32) {
+	} else if (r->encoding == CHANNEL_F32) {
 		float f = (float)value->as.f64;
 		memcpy(&bits, &f, sizeof(bits));
-	} else if (r->encoding == ENC_BIT) {
+	} else if (r->encoding == CHANNEL_BIT) {
 		bits = value->as.f64 != 0;
 	} else {
 		bits = (uint32_t)(int32_t)value->as.f64;
