@@ -48,7 +48,7 @@ DEFAULT_HAKKAS_BIN = HAKKAS / "build" / "debug" / "hakkas"
 
 WEB_DIR = "/mcu/web"
 USERS_FILE = "/carrier/config/users.json"
-ROLES = ("admin", "editor", "operator", "viewer")
+ROLES = ("admin", "programmer", "operator", "viewer")
 PATH_MAX = 63          # CONFIG_MCUMGR_GRP_FS_PATH_LEN (64) with its terminator
 ZEPHYR_USB_VID = 0x2FE3
 
